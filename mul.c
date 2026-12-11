@@ -21,8 +21,7 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
  */
 char mul_submit_desc[] = "Multiply submission";
 
-void mul_submit(int M, int N, int A[N][M],
-                int B[M][N], int C[N][N])
+void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
 {
     int i, j, k, c, t;
     int sums[12];
@@ -39,9 +38,7 @@ void mul_submit(int M, int N, int A[N][M],
                 }
 
                 // 相邻列块交替正向、逆向遍历k
-                for (k = ((j / 4) & 1) ? M - 1 : 0;
-                     ((j / 4) & 1) ? k >= 0 : k < M;
-                     k += ((j / 4) & 1) ? -1 : 1) {
+                for (k = ((j / 4) & 1) ? M - 1 : 0; ((j / 4) & 1) ? k >= 0 : k < M; k += ((j / 4) & 1) ? -1 : 1) {
 
                     // 一次读取A中的3个元素
                     a0 = A[i][k];
