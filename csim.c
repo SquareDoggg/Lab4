@@ -58,8 +58,74 @@ static void usage(const char *prog)
  */
 static void access_cache(uint64_t addr)
 {
-    (void)addr;
-    (void)tick;
+    // 根据地址计算组索引和tag
+    uint64_t set_index = 0;
+    uint64_t tag = 0;
+
+    if (s > 0) {
+        set_index = (addr >> b) & ((UINT64_C(1) << s) - 1);
+    }
+
+    if (s + b < 64) {
+        tag = addr >> (s + b);
+    }
+
+    // 定位到目标组的第一条缓存行
+    line_t *set = cache + (size_t)set_index * (size_t)E;
+
+    // 每访问一次，时间戳增加1
+    tick++;
+
+    // 检查是否命中
+    for (int i = 0; i < E; i++) {
+        if (set[i].valid && set[i].tag == tag) {
+            hits++;
+            set[i].last_used = tick;
+
+            if (verbose) {
+                printf(" hit");
+            }
+            return;
+        }
+    }
+
+    // 没有命中发生miss
+    misses++;
+
+    // 优先查找无效缓存行
+    for (int i = 0; i < E; i++) {
+        if (!set[i].valid) {
+            set[i].valid = 1;
+            set[i].tag = tag;
+            set[i].last_used = tick;
+
+            if (verbose) {
+                printf(" miss");
+            }
+            return;
+        }
+    }
+
+    // 没有空行需要根据LRU进行替换
+    int lru_index = 0;
+
+    for (int i = 1; i < E; i++) {
+        if (set[i].last_used < set[lru_index].last_used) {
+            lru_index = i;
+        }
+    }
+
+    // 替换最久没有使用的缓存行
+    evictions++;
+
+    set[lru_index].valid = 1;
+    set[lru_index].tag = tag;
+    set[lru_index].last_used = tick;
+
+    if (verbose) {
+        printf(" miss eviction");
+    }
+
 }
 
 /* replay - run every data access in the trace through the cache */

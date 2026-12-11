@@ -20,8 +20,71 @@ int is_mul(int M, int N, int A[N][M], int B[M][N], int C[N][N]);
  *     C starts out holding garbage, so every element of C must be written.
  */
 char mul_submit_desc[] = "Multiply submission";
-void mul_submit(int M, int N, int A[N][M], int B[M][N], int C[N][N])
+
+void mul_submit(int M, int N, int A[N][M],
+                int B[M][N], int C[N][N])
 {
+    int i, j, k, c, t;
+    int sums[12];
+    int a0, a1, a2, bv;
+
+    if (M == 32 && N == 32) {
+
+        // 每次计算C中的3×4子块
+        for (i = 0; i < N; i += 3) {
+            for (j = 0; j < N; j += 4) {
+
+                for (t = 0; t < 12; t++) {
+                    sums[t] = 0;
+                }
+
+                // 相邻列块交替正向、逆向遍历k
+                for (k = ((j / 4) & 1) ? M - 1 : 0;
+                     ((j / 4) & 1) ? k >= 0 : k < M;
+                     k += ((j / 4) & 1) ? -1 : 1) {
+
+                    // 一次读取A中的3个元素
+                    a0 = A[i][k];
+                    a1 = A[i + 1][k];
+                    a2 = (i + 2 < N) ? A[i + 2][k] : 0;
+
+                    // 每个B元素复用于3个乘加
+                    for (c = 0; c < 4; c++) {
+                        bv = B[k][j + c];
+
+                        sums[c]     += a0 * bv;
+                        sums[4 + c] += a1 * bv;
+
+                        if (i + 2 < N) {
+                            sums[8 + c] += a2 * bv;
+                        }
+                    }
+                }
+
+                // 计算完成后集中写回C
+                for (c = 0; c < 4; c++) {
+                    C[i][j + c] = sums[c];
+                    C[i + 1][j + c] = sums[4 + c];
+
+                    if (i + 2 < N) {
+                        C[i + 2][j + c] = sums[8 + c];
+                    }
+                }
+            }
+        }
+
+    } else {
+        // 其他尺寸的通用实现
+        for (i = 0; i < N; i++) {
+            for (j = 0; j < N; j++) {
+                C[i][j] = 0;
+
+                for (k = 0; k < M; k++) {
+                    C[i][j] += A[i][k] * B[k][j];
+                }
+            }
+        }
+    }
 }
 
 /*
